@@ -40,6 +40,40 @@ export function quoteAppearsIn(quote: string, source: string): boolean {
 }
 
 /**
+ * Finds the pages the quote sits on, given the page of each line of the source.
+ * Returns null when it can't tell (caller falls back to the chunk's page range).
+ */
+export function quotePages(quote: string, source: string, linePages: (number | null)[] | null): { pageStart: number; pageEnd: number } | null {
+  if (!linePages?.length) return null;
+  const lines = source.split("\n");
+  if (lines.length !== linePages.length) return null;
+  const parts = normalize(quote)
+    .split(/\s*(?:\.\.\.|…)\s*/)
+    .map((p) => p.replace(/^["']/, "").replace(/[.,;:!?"']+$/, "").trim())
+    .filter(Boolean);
+  if (!parts.length) return null;
+  const first = parts[0];
+  const last = parts[parts.length - 1];
+  const joined = (from: number, to: number) => normalize(lines.slice(from, to).join("\n"));
+  // Latest line from which the remaining text still contains the start of the quote.
+  let start = -1;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (joined(i, lines.length).includes(first)) {
+      start = i;
+      break;
+    }
+  }
+  if (start < 0) return null;
+  // Earliest line by which the text from `start` contains the end of the quote.
+  let end = start;
+  while (end < lines.length && !joined(start, end + 1).includes(last)) end++;
+  if (end >= lines.length) end = start;
+  const pages = linePages.slice(start, end + 1).filter((p): p is number => p !== null);
+  if (!pages.length) return null;
+  return { pageStart: Math.min(...pages), pageEnd: Math.max(...pages) };
+}
+
+/**
  * Removes sentences whose citation markers all point at unverified sources, renumbers
  * the remaining markers [S3] -> [1] in order of first use, and reports the mapping.
  */

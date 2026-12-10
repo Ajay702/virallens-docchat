@@ -20,7 +20,7 @@ const uuid = z.string().uuid();
 
 const DOC_FIELDS = `
   d.id, d.title, d.created_at, d.updated_at,
-  v.id AS version_id, v.version, v.filename, v.size_bytes, v.status, v.error,
+  v.id AS version_id, v.version, v.filename, v.size_bytes::int AS size_bytes, v.status, v.error,
   v.page_count, v.chunk_count, v.summary, v.suggested_questions, v.created_at AS version_created_at`;
 
 documentsRouter.get("/", async (req, res) => {
@@ -45,7 +45,7 @@ documentsRouter.get("/:id", async (req, res) => {
   );
   if (!rows[0]) throw notFound("Document not found");
   const versions = await pool.query(
-    `SELECT id, version, filename, size_bytes, status, created_at
+    `SELECT id, version, filename, size_bytes::int AS size_bytes, status, created_at
        FROM document_versions WHERE document_id = $1 AND user_id = $2 ORDER BY version DESC`,
     [id, userId],
   );

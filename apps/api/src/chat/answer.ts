@@ -1,6 +1,6 @@
 import { ai, type ChatMessage } from "../ai/provider.js";
 import { retrieve, type RetrievedChunk } from "./retrieve.js";
-import { quoteAppearsIn, rewriteAnswer } from "./verify.js";
+import { quoteAppearsIn, quotePages, rewriteAnswer } from "./verify.js";
 
 export interface CitationOut {
   marker: number;
@@ -134,15 +134,17 @@ export async function answerQuestion(
 
   const citations: CitationOut[] = order.map((ref, i) => {
     const chunk = chunks[Number(ref.slice(1)) - 1];
+    const quote = verifiedQuotes.get(ref)!;
+    const pages = quotePages(quote, chunk.content, chunk.linePages);
     return {
       marker: i + 1,
       documentId: chunk.documentId,
       versionId: chunk.versionId,
       version: chunk.version,
       title: chunk.title,
-      pageStart: chunk.pageStart,
-      pageEnd: chunk.pageEnd,
-      quote: verifiedQuotes.get(ref)!,
+      pageStart: pages?.pageStart ?? chunk.pageStart,
+      pageEnd: pages?.pageEnd ?? chunk.pageEnd,
+      quote,
       context: chunk.content,
     };
   });

@@ -12,6 +12,7 @@ export interface RetrievedChunk {
   pageStart: number | null;
   pageEnd: number | null;
   content: string;
+  linePages: (number | null)[] | null;
   similarity: number | null;
   keywordRank: number | null;
   score: number;
@@ -32,7 +33,7 @@ const BASE = `
  WHERE c.user_id = $1 AND d.user_id = $1
    AND ($2::uuid[] IS NULL OR d.id = ANY($2::uuid[]))`;
 
-const COLUMNS = `c.id, c.document_id, c.version_id, v.version, d.title, c.chunk_index, c.page_start, c.page_end, c.content`;
+const COLUMNS = `c.id, c.document_id, c.version_id, v.version, d.title, c.chunk_index, c.page_start, c.page_end, c.content, c.line_pages`;
 
 export async function retrieve(userId: string, query: string, documentIds: string[] | null): Promise<Retrieval> {
   const { candidates, contextChunks, minSimilarity } = config.retrieval;
@@ -111,6 +112,7 @@ function mapRow(r: any): RetrievedChunk {
     pageStart: r.page_start,
     pageEnd: r.page_end,
     content: r.content,
+    linePages: r.line_pages,
     similarity: null,
     keywordRank: null,
     score: 0,

@@ -22,6 +22,8 @@ services:
     environment:
       DATABASE_URL: postgres://docchat:docchat@db:5432/docchat
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # "fake" = offline deterministic AI, for development only (answers are not real).
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
       OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4.1-mini}
       OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-in-production-0123456789}
@@ -40,7 +42,7 @@ services:
       args:
         API_INTERNAL_URL: http://api:4000
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3000}:3000"
     depends_on:
       - api
 

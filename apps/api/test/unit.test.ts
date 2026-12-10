@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quoteAppearsIn, rewriteAnswer } from "../src/chat/verify.js";
+import { quoteAppearsIn, quotePages, rewriteAnswer } from "../src/chat/verify.js";
 import { toOrQuery } from "../src/chat/retrieve.js";
 import { chunkLines } from "../src/documents/chunk.js";
 import { htmlToLines, itemsToLines, parseCsv, parseDocument, removeRepeatedHeadersFooters, type Line } from "../src/documents/parse.js";
@@ -100,6 +100,15 @@ describe("citation verification", () => {
     expect(quoteAppearsIn("Either party can end the agreement with a month's notice", source)).toBe(false);
     expect(quoteAppearsIn("Setup | $2,500", source)).toBe(false);
     expect(quoteAppearsIn("Fee", source)).toBe(false);
+  });
+
+  it("locates the exact page of a quote inside a chunk that spans pages", () => {
+    const content = "Intro on page one.\nThe fee is 100 euros.\nTerm is two years.\nNotice is 30 days.";
+    const pages = [1, 1, 2, 3];
+    expect(quotePages("Term is two years", content, pages)).toEqual({ pageStart: 2, pageEnd: 2 });
+    expect(quotePages("two years. Notice is 30", content, pages)).toEqual({ pageStart: 2, pageEnd: 3 });
+    expect(quotePages("The fee ... two years", content, pages)).toEqual({ pageStart: 1, pageEnd: 2 });
+    expect(quotePages("not there", content, pages)).toBeNull();
   });
 
   it("drops sentences that rely only on unverified sources and renumbers markers", () => {

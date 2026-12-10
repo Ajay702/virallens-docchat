@@ -99,12 +99,12 @@ async function processVersion(versionId: string): Promise<void> {
         const slice = chunks.slice(i, i + 200);
         const params: unknown[] = [];
         const values = slice.map((c, j) => {
-          const b = j * 8;
-          params.push(v.user_id, v.document_id, v.id, c.index, c.pageStart, c.pageEnd, c.content, toVector(embeddings[i + j]));
-          return `($${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $${b + 5}, $${b + 6}, $${b + 7}, $${b + 8}::vector)`;
+          const b = j * 9;
+          params.push(v.user_id, v.document_id, v.id, c.index, c.pageStart, c.pageEnd, c.content, toVector(embeddings[i + j]), c.linePages);
+          return `($${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $${b + 5}, $${b + 6}, $${b + 7}, $${b + 8}::vector, $${b + 9}::int[])`;
         });
         await tx.query(
-          `INSERT INTO chunks(user_id, document_id, version_id, chunk_index, page_start, page_end, content, embedding)
+          `INSERT INTO chunks(user_id, document_id, version_id, chunk_index, page_start, page_end, content, embedding, line_pages)
            VALUES ${values.join(",")}`,
           params,
         );

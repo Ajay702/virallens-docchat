@@ -5,6 +5,8 @@ export interface Chunk {
   content: string;
   pageStart: number | null;
   pageEnd: number | null;
+  /** Page of each line of `content` (null for formats without pages). */
+  linePages: (number | null)[];
 }
 
 export interface ChunkOptions {
@@ -37,6 +39,7 @@ export function chunkLines(lines: Line[], opts: ChunkOptions = {}): Chunk[] {
       content: buf.map((l) => l.text).join("\n"),
       pageStart: pages.length ? Math.min(...pages) : null,
       pageEnd: pages.length ? Math.max(...pages) : null,
+      linePages: buf.map((l) => l.page),
     });
     // Carry the tail lines forward as overlap.
     const carry: Line[] = [];

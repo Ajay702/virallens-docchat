@@ -104,12 +104,17 @@ describe("answers are grounded and cited", () => {
     const list = await agent.get("/api/documents").expect(200);
     expect(list.body.documents[0]).toMatchObject({ status: "ready", page_count: 2 });
 
+    fake.onJson = () => ({
+      answerable: true,
+      answer: "Remote work is allowed up to three days per week with manager approval [S1].",
+      citations: [{ source: "S1", quote: "Remote work is allowed up to three days per week" }],
+    });
     const res = await ask(agent, "How many days per week is remote work allowed?");
     expect(res.body.answer.status).toBe("answered");
     expect(res.body.answer.content).toMatch(/\[1\]/);
     expect(res.body.answer.citations[0]).toMatchObject({ marker: 1, title: "handbook.pdf" });
-    // Retrieval ranks the page-2 passage first, so the citation carries its page.
-    expect(res.body.answer.citations[0].context).toContain("Remote work");
+    // Both pages share one chunk; the citation still points at the page the quote is on.
+    expect(res.body.answer.citations[0]).toMatchObject({ pageStart: 2, pageEnd: 2 });
   });
 
   it("refuses when nothing relevant is in the documents, without calling the model", async () => {
