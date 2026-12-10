@@ -2,7 +2,11 @@ import path from "node:path";
 
 function required(name: string, fallback?: string): string {
   const v = process.env[name] ?? fallback;
-  if (!v) throw new Error(`Missing required environment variable ${name}`);
+  if (!v) {
+    const hint = name === "OPENAI_API_KEY" ? " Copy .env.example to .env and add your OpenAI key." : "";
+    console.error(`[api] Missing required environment variable ${name}.${hint}`);
+    process.exit(1);
+  }
   return v;
 }
 
