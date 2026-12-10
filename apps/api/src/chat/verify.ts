@@ -73,34 +73,44 @@ export function quotePages(quote: string, source: string, linePages: (number | n
   return { pageStart: Math.min(...pages), pageEnd: Math.max(...pages) };
 }
 
+export interface Statement {
+  text: string;
+  citations: { source: string; quote: string }[];
+}
+
 /**
- * Removes sentences whose citation markers all point at unverified sources, renumbers
- * the remaining markers [S3] -> [1] in order of first use, and reports the mapping.
+ * Keeps statements that have at least one verified citation, plus citation-free statements
+ * that carry no numbers (e.g. "The documents don't cover X"). A statement whose citations
+ * all fail verification is dropped. Each distinct verified (source, quote) gets a marker [n].
  */
-export function rewriteAnswer(answer: string, verified: Set<string>): { text: string; order: string[] } {
-  const order: string[] = [];
-  const marker = /\[(S\d+)\]/g;
-
-  const keep = (sentence: string) => {
-    const refs = [...sentence.matchAll(marker)].map((m) => m[1]);
-    return refs.length === 0 || refs.some((r) => verified.has(r));
-  };
-
-  const lines = answer.split("\n").map((line) => {
-    const sentences = line.match(/[^.!?]+(?:[.!?]+(?:\s*\[S\d+\])*|$)\s*/g) ?? [line];
-    return sentences.filter(keep).join("").trimEnd();
-  });
-
-  const text = lines
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .replace(marker, (_m, ref: string) => {
-      if (!verified.has(ref)) return "";
-      if (!order.includes(ref)) order.push(ref);
-      return `[${order.indexOf(ref) + 1}]`;
-    })
-    .replace(/\s+([.,;:])/g, "$1")
-    .replace(/(\[\d+\])(?:\s*\1)+/g, "$1")
+export function buildAnswer(
+  statements: Statement[],
+  verify: (source: string, quote: string) => boolean,
+): { text: string; citations: { source: string; quote: string }[] } {
+  const citations: { source: string; quote: string }[] = [];
+  const parts: string[] = [];
+  for (const st of statements) {
+    const text = st.text.trim().replace(/\s*\[S?\d+\]/g, "");
+    if (!text) continue;
+    const ok = st.citations.filter((c) => c.quote.trim() && verify(c.source.trim(), c.quote.trim()));
+    if (st.citations.length && !ok.length) continue;
+    if (!st.citations.length && /\d/.test(text)) continue;
+    const markers = ok.map((c) => {
+      const key = { source: c.source.trim().toUpperCase().replace(/^(\d)/, "S$1"), quote: c.quote.trim() };
+      let i = citations.findIndex((x) => x.source === key.source && x.quote === key.quote);
+      if (i < 0) i = citations.push(key) - 1;
+      return `[${i + 1}]`;
+    });
+    const unique = [...new Set(markers)].join("");
+    const m = text.match(/^(.*?)([.!?:;]*)$/s)!;
+    parts.push(unique ? `${m[1]} ${unique}${m[2]}` : text);
+  }
+  // Bullets go on their own line; sentences flow as a paragraph.
+  const text = parts
+    .map((p, i) => (/^[-*•]\s/.test(p) ? `${i ? "\n" : ""}${p}\n` : `${p} `))
+    .join("")
+    .replace(/ \n/g, "\n")
+    .replace(/\n{2,}/g, "\n")
     .trim();
-  return { text, order };
+  return { text: citations.length ? text : "", citations };
 }

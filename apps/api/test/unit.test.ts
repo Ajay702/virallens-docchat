@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quoteAppearsIn, quotePages, rewriteAnswer } from "../src/chat/verify.js";
+import { buildAnswer, quoteAppearsIn, quotePages } from "../src/chat/verify.js";
 import { toOrQuery } from "../src/chat/retrieve.js";
 import { chunkLines } from "../src/documents/chunk.js";
 import { htmlToLines, itemsToLines, parseCsv, parseDocument, removeRepeatedHeadersFooters, type Line } from "../src/documents/parse.js";
@@ -111,10 +111,26 @@ describe("citation verification", () => {
     expect(quotePages("not there", content, pages)).toBeNull();
   });
 
-  it("drops sentences that rely only on unverified sources and renumbers markers", () => {
-    const { text, order } = rewriteAnswer("The fee is $1,500 [S3]. The term is 2 years [S1]. Both apply [S1][S3].", new Set(["S3"]));
-    expect(text).toBe("The fee is $1,500 [1]. Both apply [1].");
-    expect(order).toEqual(["S3"]);
+  it("drops statements whose citations all fail, numbers markers, keeps fact-free notes", () => {
+    const real = new Set(["S3|the fee is $1,500", "S1|term is 2 years"]);
+    const verify = (s: string, q: string) => real.has(`${s}|${q}`);
+    const out = buildAnswer(
+      [
+        { text: "The fee is $1,500.", citations: [{ source: "S3", quote: "the fee is $1,500" }] },
+        { text: "It is refundable within 14 days.", citations: [{ source: "S2", quote: "refundable within 14 days" }] },
+        { text: "- The term is 2 years", citations: [{ source: "S1", quote: "term is 2 years" }, { source: "S3", quote: "the fee is $1,500" }] },
+        { text: "The documents don't say who pays VAT.", citations: [] },
+        { text: "Late fees are 5%.", citations: [] },
+      ],
+      verify,
+    );
+    expect(out.text).toBe("The fee is $1,500 [1].\n- The term is 2 years [2][1]\nThe documents don't say who pays VAT.");
+    expect(out.citations).toEqual([{ source: "S3", quote: "the fee is $1,500" }, { source: "S1", quote: "term is 2 years" }]);
+  });
+
+  it("returns no answer when nothing verifies", () => {
+    const out = buildAnswer([{ text: "Made up.", citations: [{ source: "S1", quote: "made up words here" }] }], () => false);
+    expect(out).toEqual({ text: "", citations: [] });
   });
 });
 

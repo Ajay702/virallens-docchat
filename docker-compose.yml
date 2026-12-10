@@ -24,6 +24,7 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       # "fake" = offline deterministic AI, for development only (answers are not real).
       AI_PROVIDER: ${AI_PROVIDER:-openai}
+      DEBUG_ANSWERS: ${DEBUG_ANSWERS:-}
       OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4.1-mini}
       OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-in-production-0123456789}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { pageLabel, type Citation } from "@/lib/api";
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -41,6 +42,10 @@ function highlight(context: string, quote: string) {
 
 export function SourceViewer({ citation, onClose }: { citation: Citation; onClose: () => void }) {
   const pages = pageLabel(citation.pageStart, citation.pageEnd);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.querySelector("mark")?.scrollIntoView({ block: "center" });
+  }, [citation]);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3">
@@ -62,7 +67,7 @@ export function SourceViewer({ citation, onClose }: { citation: Citation; onClos
           </p>
         )}
         <p className="mt-4 text-xs font-medium uppercase tracking-wide text-stone-500">Quoted passage, in context</p>
-        <div className="mt-2 whitespace-pre-wrap rounded-md border border-stone-200 bg-stone-50 p-3 font-mono text-[12.5px] leading-relaxed text-stone-800">
+        <div ref={box} className="mt-2 whitespace-pre-wrap rounded-md border border-stone-200 bg-stone-50 p-3 font-mono text-[12.5px] leading-relaxed text-stone-800">
           {highlight(citation.context, citation.quote)}
         </div>
         <p className="mt-3 text-xs text-stone-500">

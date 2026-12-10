@@ -28,9 +28,9 @@ export class FakeAi implements AiProvider {
     // grounded_answer: quote the first sentence of source S1, if any.
     const user = req.messages.find((m) => m.role === "user")?.content ?? "";
     const m = user.match(/<source id="S1"[^>]*>\n([\s\S]*?)\n<\/source>/);
-    if (!m) return { answerable: false, answer: "", citations: [] } as T;
+    if (!m) return { answerable: false, statements: [] } as T;
     const quote = m[1].split(/(?<=[.!?])\s/)[0].slice(0, 200);
-    return { answerable: true, answer: `According to the document, ${quote} [S1]`, citations: [{ source: "S1", quote }] } as T;
+    return { answerable: true, statements: [{ text: `According to the document, ${quote}`, citations: [{ source: "S1", quote }] }] } as T;
   }
 }
 

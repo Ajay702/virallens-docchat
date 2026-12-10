@@ -106,8 +106,9 @@ describe("answers are grounded and cited", () => {
 
     fake.onJson = () => ({
       answerable: true,
-      answer: "Remote work is allowed up to three days per week with manager approval [S1].",
-      citations: [{ source: "S1", quote: "Remote work is allowed up to three days per week" }],
+      statements: [
+        { text: "Remote work is allowed up to three days per week with manager approval.", citations: [{ source: "S1", quote: "Remote work is allowed up to three days per week" }] },
+      ],
     });
     const res = await ask(agent, "How many days per week is remote work allowed?");
     expect(res.body.answer.status).toBe("answered");
@@ -124,7 +125,7 @@ describe("answers are grounded and cited", () => {
     let called = false;
     fake.onJson = () => {
       called = true;
-      return { answerable: true, answer: "x", citations: [] };
+      return { answerable: true, statements: [] };
     };
     const res = await ask(agent, "Who won the football world cup?");
     expect(res.body.answer.status).toBe("not_found");
@@ -138,8 +139,7 @@ describe("answers are grounded and cited", () => {
     await waitForIngestion();
     fake.onJson = () => ({
       answerable: true,
-      answer: "The fee is 15,000 euros [S1].",
-      citations: [{ source: "S1", quote: "The annual license fee is 15,000 euros" }],
+      statements: [{ text: "The fee is 15,000 euros.", citations: [{ source: "S1", quote: "The annual license fee is 15,000 euros" }] }],
     });
     const res = await ask(agent, "What is the annual license fee?");
     expect(res.body.answer.status).toBe("not_found");
@@ -152,10 +152,9 @@ describe("answers are grounded and cited", () => {
     await waitForIngestion();
     fake.onJson = () => ({
       answerable: true,
-      answer: "The fee is 12,000 euros [S1]. It is refundable on request [S2].",
-      citations: [
-        { source: "S1", quote: "The annual license fee is 12,000 euros payable in advance." },
-        { source: "S2", quote: "refundable on request" },
+      statements: [
+        { text: "The fee is 12,000 euros.", citations: [{ source: "S1", quote: "The annual license fee is 12,000 euros payable in advance." }] },
+        { text: "It is refundable on request.", citations: [{ source: "S2", quote: "refundable on request" }] },
       ],
     });
     const res = await ask(agent, "What is the annual license fee?");
