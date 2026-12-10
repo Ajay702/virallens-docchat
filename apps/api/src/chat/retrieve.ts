@@ -125,11 +125,10 @@ function terms(text: string): string[] {
 
 /** "What is the notice period?" -> "notice | period" (OR semantics; ranking rewards matching more terms). */
 export function toOrQuery(text: string): string | null {
-  const t = terms(text)
-    .map((w) => w.replace(/[^a-z0-9]/g, ""))
-    .filter((w) => w.length > 1)
+  const words = [...new Set(text.toLowerCase().match(/[a-z0-9]+/g) ?? [])]
+    .filter((w) => w.length > 1 && !STOP.has(w))
     .slice(0, 16);
-  return t.length ? t.join(" | ") : null;
+  return words.length ? words.join(" | ") : null;
 }
 
 function keywordCoverage(query: string, content: string): number {

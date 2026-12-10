@@ -143,7 +143,13 @@ export function itemsToLines(items: PdfItem[], page: number): Line[] {
 /** Drops lines (ignoring digits) that repeat on most pages, like running headers and "Page 3 of 40". */
 export function removeRepeatedHeadersFooters(pages: Line[][]): Line[][] {
   if (pages.length < 4) return pages;
-  const key = (l: Line) => l.text.replace(/\d+/g, "#").toLowerCase();
+  // Exact repeats are headers/footers. Digit-insensitive matching ("Page 3 of 40") is only
+  // applied to short lines: long lines that differ only by numbers are real content.
+  const key = (l: Line) => {
+    const t = l.text.toLowerCase();
+    const short = t.split(/\s+/).length <= 5;
+    return short ? t.replace(/\d+/g, "#") : t;
+  };
   const counts = new Map<string, number>();
   for (const page of pages) {
     const edges = new Set([...page.slice(0, 3), ...page.slice(-3)].map(key));
