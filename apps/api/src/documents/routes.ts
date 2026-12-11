@@ -82,6 +82,15 @@ documentsRouter.post("/", upload.single("file"), async (req, res) => {
   const type = detectType(filename, file.buffer);
   if (!type) throw new HttpError(415, "Unsupported file type. Upload a PDF, Word (.docx), text, Markdown or CSV file.");
   if (!file.size) throw new HttpError(400, "This file is empty");
+  if (config.dailyUploadLimit > 0) {
+    const uploaded = await pool.query(
+      "SELECT count(*)::int AS n FROM document_versions WHERE user_id = $1 AND created_at > now() - interval '24 hours'",
+      [userId],
+    );
+    if (uploaded.rows[0].n >= config.dailyUploadLimit) {
+      throw new HttpError(429, `This demo allows ${config.dailyUploadLimit} uploads per account per day. Please try again tomorrow.`);
+    }
+  }
   const sha256 = createHash("sha256").update(file.buffer).digest("hex");
   const versionId = randomUUID();
 

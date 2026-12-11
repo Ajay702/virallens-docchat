@@ -1,0 +1,49 @@
+# Render Blueprint: the same two Docker images as docker-compose.yml, plus Render Postgres (pgvector).
+# Render dashboard → New → Blueprint → pick this repo. It asks for OPENAI_API_KEY; everything else is set here.
+services:
+  - type: web
+    name: virallens-docchat-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: virallens-docchat-db
+          property: connectionString
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: UPLOAD_DIR
+        value: /data/uploads
+      # Public demo: cap each account so the OpenAI bill stays bounded.
+      - key: DAILY_QUESTION_LIMIT
+        value: "50"
+      - key: DAILY_UPLOAD_LIMIT
+        value: "20"
+
+  - type: web
+    name: virallens-docchat
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/web/Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      # Read at build time by next.config.ts (the /api/* proxy). Free Render services can't receive
+      # private-network traffic, so the web app reaches the API over its public URL.
+      - key: API_INTERNAL_URL
+        value: https://virallens-docchat-api.onrender.com
+
+databases:
+  - name: virallens-docchat-db
+    plan: free
+    region: singapore
+    databaseName: docchat
+    user: docchat
+    postgresMajorVersion: "16"

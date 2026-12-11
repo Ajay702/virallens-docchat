@@ -8,6 +8,9 @@ If the documents don't support an answer, DocChat says so instead of guessing.
 **Stack:** TypeScript throughout. Next.js 16 + Tailwind 4 (`apps/web`), Express 5 (`apps/api`),
 Postgres 16 + pgvector, OpenAI (`gpt-4.1-mini` for answers, `text-embedding-3-small` for embeddings).
 
+**Live demo:** https://virallens-docchat.onrender.com (free tier: if it has been idle, the first load takes about a minute
+while it wakes up). **Demo video:** https://youtu.be/yZ8AqBZcht0
+
 ---
 
 ## Run it (one command)
@@ -25,6 +28,14 @@ If port 3000 is taken: `WEB_PORT=3100 docker compose up --build`.
 Sample files: `samples/northwind-msa.pdf` (a 3-page contract with a fee table) and
 `samples/v2/northwind-msa.pdf`, a newer version with different fees and notice period. Upload v1,
 ask "How much notice is needed to terminate?", then upload v2 as a new version and ask again.
+
+### Deployment
+
+`render.yaml` is a Render Blueprint: the same two Docker images plus Render Postgres with pgvector. In Render:
+New → Blueprint → this repo, then paste an OpenAI key when asked. Because the public demo spends my OpenAI credits,
+each account is capped per rolling 24 hours (`DAILY_QUESTION_LIMIT=50`, `DAILY_UPLOAD_LIMIT=20`; unset or 0 = no cap).
+Free-tier limits: services sleep when idle, and the free database expires after 30 days. The original files sit on the
+container's disk, which a restart wipes; processed documents keep working because their text and embeddings are in Postgres.
 
 ### Development
 

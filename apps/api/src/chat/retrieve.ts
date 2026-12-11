@@ -35,6 +35,17 @@ const BASE = `
 
 const COLUMNS = `c.id, c.document_id, c.version_id, v.version, d.title, c.chunk_index, c.page_start, c.page_end, c.content, c.line_pages`;
 
+// hnsw.iterative_scan exists from pgvector 0.8. Hosted Postgres can ship an older version, where setting it is an error.
+let iterativeScan: boolean | null = null;
+async function hasIterativeScan(client: { query: typeof pool.query }): Promise<boolean> {
+  if (iterativeScan === null) {
+    const r = await client.query<{ v: string }>("SELECT extversion AS v FROM pg_extension WHERE extname = 'vector'");
+    const [major, minor] = (r.rows[0]?.v ?? "0.0").split(".").map(Number);
+    iterativeScan = major > 0 || minor >= 8;
+  }
+  return iterativeScan;
+}
+
 export async function retrieve(userId: string, query: string, documentIds: string[] | null): Promise<Retrieval> {
   const { candidates, contextChunks, minSimilarity } = config.retrieval;
   const [embedding] = await ai().embed([query]);
@@ -47,7 +58,7 @@ export async function retrieve(userId: string, query: string, documentIds: strin
     await client.query("BEGIN");
     // With a user filter, HNSW must keep scanning until enough rows pass the filter.
     await client.query("SET LOCAL hnsw.ef_search = 100");
-    await client.query("SET LOCAL hnsw.iterative_scan = relaxed_order"); // pgvector >= 0.8
+    if (await hasIterativeScan(client)) await client.query("SET LOCAL hnsw.iterative_scan = relaxed_order");
     const vec = await client.query(
       `SELECT ${COLUMNS}, 1 - (c.embedding <=> $3::vector) AS similarity
        ${BASE}

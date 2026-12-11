@@ -262,3 +262,29 @@ describe("uploads", () => {
     expect(doc.error).toMatch(/scanned/);
   });
 });
+
+describe("daily caps for a public deployment", () => {
+  it("stops a user after the daily question and upload limits", async () => {
+    const { config } = await import("../src/config.js");
+    const caps = config as { dailyQuestionLimit: number; dailyUploadLimit: number };
+    caps.dailyQuestionLimit = 1;
+    caps.dailyUploadLimit = 1;
+    try {
+      const agent = await signup(app);
+      await uploadText(agent, "contract.txt", CONTRACT).expect(201);
+      const second = await uploadText(agent, "other.txt", "Another document about something else.").expect(429);
+      expect(second.body.error).toMatch(/uploads per account per day/);
+      await waitForIngestion();
+      expect((await ask(agent, "How much notice is needed to terminate?")).status).toBe(201);
+      const again = await ask(agent, "What is the annual license fee?");
+      expect(again.status).toBe(429);
+      expect(again.body.error).toMatch(/questions per account per day/);
+      // Another user is not affected.
+      const other = await signup(app);
+      await uploadText(other, "contract.txt", CONTRACT).expect(201);
+    } finally {
+      caps.dailyQuestionLimit = 0;
+      caps.dailyUploadLimit = 0;
+    }
+  });
+});

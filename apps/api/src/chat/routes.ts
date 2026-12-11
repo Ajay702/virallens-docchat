@@ -85,6 +85,16 @@ chatRouter.post("/:id/messages", askLimiter, async (req, res) => {
     if (owned.rows[0].n !== new Set(documentIds).size) throw notFound("Document not found");
   }
 
+  if (config.dailyQuestionLimit > 0) {
+    const asked = await pool.query(
+      "SELECT count(*)::int AS n FROM messages WHERE user_id = $1 AND role = 'user' AND created_at > now() - interval '24 hours'",
+      [userId],
+    );
+    if (asked.rows[0].n >= config.dailyQuestionLimit) {
+      throw new HttpError(429, `This demo allows ${config.dailyQuestionLimit} questions per account per day. Please try again tomorrow.`);
+    }
+  }
+
   const ready = await pool.query(
     `SELECT count(*)::int AS n FROM documents d JOIN document_versions v ON v.id = d.current_version_id
       WHERE d.user_id = $1 AND v.status = 'ready'`,
